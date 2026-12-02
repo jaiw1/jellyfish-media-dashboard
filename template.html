@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open ad data dashboard (public data) for Jellyfish</title>
+<meta name="description" content="A media analytics dashboard on Google's public political ads transparency data: spend, impressions, estimated CPM, format mix and targeting by region, with a note on sources, collection, schema and design.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#ffffff; --ink:#16151a; --ink-2:#55535c; --rule:#dcdae0; --soft:#f4f3f6; --grid:#ecebef;
+  --vid:#3d4f9e; --img:#2a8a8a; --txt:#c28a1e; --band:#c9cfe8; --bad:#b3321d; --ok:#1f6f5c;
+  --sans:"Instrument Sans",-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans)}
+main{max-width:70rem;margin:0 auto;padding:2.5rem 1rem 4rem}
+h1{font-size:1.8rem;font-weight:600;line-height:1.2;margin:0;letter-spacing:-.015em;text-wrap:balance}
+h2{font-size:1.1rem;font-weight:600;margin:0 0 .4rem}
+h3{font-size:.92rem;font-weight:600;margin:0}
+p{margin:.6rem 0 0;max-width:50rem}
+.meta{color:var(--ink-2);font-size:.9rem;margin-top:.4rem}
+.lbl{display:inline-block;margin-top:.9rem;font-family:var(--mono);font-size:.74rem;border:1.5px solid var(--bad);color:var(--bad);border-radius:3px;padding:.15rem .45rem}
+.problem{font-size:1.05rem;margin-top:1rem}
+.cap{font-size:.8rem;color:var(--ink-2)}
+a{color:var(--ink);text-underline-offset:3px}
+select,button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--vid);outline-offset:2px}
+code{font-family:var(--mono);font-size:.82em;background:var(--soft);padding:.05rem .3rem;border-radius:3px}
+
+.bar{display:flex;flex-wrap:wrap;gap:.6rem 1.3rem;align-items:center;margin-top:1.3rem;padding:.65rem .9rem;background:var(--soft);border-radius:6px;font-size:.86rem;position:sticky;top:0;z-index:2}
+.bar label{display:flex;gap:.45rem;align-items:center}
+.bar select{border:1px solid var(--rule);border-radius:4px;padding:.2rem .4rem;background:var(--paper)}
+.bar .upd{margin-left:auto;font-family:var(--mono);font-size:.74rem;color:var(--ink-2)}
+
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.6rem;margin-top:1rem}
+.tile{border:1px solid var(--rule);border-radius:6px;padding:.6rem .75rem;min-width:0}
+.tile .k{font-size:.74rem;color:var(--ink-2)}
+.tile .v{font-size:1.3rem;font-weight:600;margin-top:.1rem;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s{font-size:.72rem;color:var(--ink-2);font-variant-numeric:tabular-nums}
+
+.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:1rem;margin-top:1rem}
+.view{border:1px solid var(--rule);border-radius:8px;padding:.8rem .95rem .9rem;min-width:0}
+.view.wide{grid-column:1/-1}
+svg{display:block;width:100%;height:auto;margin-top:.4rem}
+svg text{font-family:var(--sans);font-size:10.5px;fill:var(--ink-2)}
+svg .dk{fill:var(--ink)}
+.lg{display:flex;flex-wrap:wrap;gap:.9rem;font-size:.74rem;color:var(--ink-2);margin-top:.3rem}
+.sw{display:inline-block;width:.7rem;height:.7rem;border-radius:2px;margin-right:.3rem;vertical-align:-1px}
+.tw{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:.8rem;font-variant-numeric:tabular-nums}
+.t th,.t td{padding:.34rem .6rem .34rem 0;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+.t th{font-size:.72rem;color:var(--ink-2);font-weight:600;border-bottom:1px solid var(--ink)}
+.t th:first-child,.t td:first-child{text-align:left}
+.t tr.sel td{background:#eef0f8;font-weight:600}
+.t tr{cursor:pointer}
+.mini{display:inline-block;height:.55rem;border-radius:2px;vertical-align:middle}
+
+.takeaway{margin-top:1.2rem;padding:.9rem 1.1rem;background:var(--soft);border-left:3px solid var(--ink);max-width:none}
+
+.note{margin-top:2.2rem;padding-top:1rem;border-top:1.5px solid var(--ink)}
+.notegrid{display:grid;grid-template-columns:1fr 1fr;gap:1rem 1.6rem;margin-top:.6rem}
+.notegrid section{border-top:1px solid var(--rule);padding-top:.55rem}
+.notegrid ul{margin:.3rem 0 0;padding-left:1.1rem;font-size:.88rem}
+.notegrid li{margin-top:.3rem}
+.schema svg text{font-size:10.5px}
+details.more{border-top:1px solid var(--rule);max-width:58rem}
+details.more:last-of-type{border-bottom:1px solid var(--rule)}
+details.more summary{cursor:pointer;font-weight:600;padding:.7rem 0}
+details.more>div{padding:0 0 1rem;font-size:.9rem}
+ul.plain{padding-left:1.1rem;margin:.4rem 0 0} ul.plain li{margin-top:.35rem}
+.first{margin-top:2rem}
+footer{margin-top:2.5rem;color:var(--ink-2);font-size:.84rem}
+footer p{max-width:none}
+.okc{color:var(--ok);font-weight:600} .badc{color:var(--bad);font-weight:600}
+
+@media (max-width:60rem){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.grid,.notegrid{grid-template-columns:1fr}}
+@media (max-width:30rem){h1{font-size:1.45rem}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.bar .upd{margin-left:0}}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Open ad data dashboard (public data) for Jellyfish</h1>
+<p class="meta">Jai Wadhwa · Investment Analytics Manager application · December 2026</p>
+<span class="lbl">PUBLIC DATA · Google Ads Transparency: political ads bundle · election ads only · spend and impressions are published as ranges · not Jellyfish or client data</span>
+
+<p class="problem">Planners usually see only their own campaigns. Google publishes every election ad it serves, with spend, impressions, format, dates and targeting: 1.6 million ads across 12 regions since 2018. This dashboard turns that open data into the media KPIs an investment team reads: spend, reach, estimated CPM, format mix and targeting. Each number is honest about being built from ranges.</p>
+
+<div class="bar">
+  <label>Region <select id="fReg"></select></label>
+  <label>From <select id="fFrom"></select></label>
+  <label>To <select id="fTo"></select></label>
+  <label>Format <select id="fFmt"><option value="">All</option><option value="VIDEO">Video</option><option value="IMAGE">Image</option><option value="TEXT">Text</option></select></label>
+  <span class="upd" id="upd"></span>
+</div>
+
+<div class="tiles" id="tiles"></div>
+
+<div class="grid">
+  <section class="view">
+    <h3>Weekly spend</h3><p class="cap" id="wkCap">Exact weekly totals from the advertiser spend file, in local currency.</p>
+    <svg id="cWeek" viewBox="0 0 560 230" role="img" aria-label="Weekly spend"></svg>
+  </section>
+  <section class="view">
+    <h3>Estimated CPM by format</h3><p class="cap">Bar = midpoint estimate; whisker = range implied by the published buckets. Text ads are mostly search, bought per click, so their CPM is high by nature.</p>
+    <svg id="cCpm" viewBox="0 0 420 230" role="img" aria-label="Estimated CPM by format with ranges"></svg>
+  </section>
+  <section class="view">
+    <h3>Ads launched per month, by format</h3>
+    <svg id="cMonth" viewBox="0 0 560 220" role="img" aria-label="Ads launched per month by format"></svg>
+    <div class="lg"><span><i class="sw" style="background:var(--vid)"></i>Video</span><span><i class="sw" style="background:var(--img)"></i>Image</span><span><i class="sw" style="background:var(--txt)"></i>Text</span></div>
+  </section>
+  <section class="view">
+    <h3>Targeting used, share of ads</h3>
+    <svg id="cTgt" viewBox="0 0 420 220" role="img" aria-label="Share of ads using age, gender and geo targeting by format"></svg>
+    <div class="lg"><span><i class="sw" style="background:var(--vid)"></i>Video</span><span><i class="sw" style="background:var(--img)"></i>Image</span><span><i class="sw" style="background:var(--txt)"></i>Text</span></div>
+  </section>
+  <section class="view wide">
+    <h3>Regions compared (same filters; click a row to switch region)</h3>
+    <p class="cap">Money columns are in each region's own currency. I don't add currencies together; see the design note.</p>
+    <div class="tw"><table class="t" id="cReg"></table></div>
+  </section>
+</div>
+
+<p class="takeaway" id="takeaway"></p>
+
+<div class="note">
+<h2>Note on sources, collection, schema and design</h2>
+<div class="notegrid">
+  <section><h3>Goal and audience</h3><ul>
+    <li>Audience: an investment or planning team that wants a market view beyond its own accounts: who spends, in what formats, at what implied price.</li>
+    <li>Questions: how much is spent where and when, what CPMs look like by format, how targeted ads are, and how markets differ.</li>
+  </ul></section>
+  <section><h3>Data source</h3><ul>
+    <li>Google's political ads transparency bundle (<a href="https://storage.googleapis.com/political-csv/google-political-ads-transparency-bundle.zip">ZIP</a>, about 316 MB, refreshed daily; this build uses <span id="updNote"></span> PT).</li>
+    <li>Two files are used. <code>creative-stats</code> has 1.64M rows, one per ad, with spend and impression ranges, dates, format and targeting. <code>advertiser-weekly-spend</code> has exact weekly spend per advertiser.</li>
+    <li>The same data is in BigQuery as <code>bigquery-public-data.google_political_ads</code>. I used the CSV bundle so the build needs no billing account.</li>
+  </ul></section>
+  <section><h3>Collection approach</h3><ul>
+    <li>Download the bundle in parallel byte ranges, then stream the 3 GB creative file row by row in Python. It is too large for a spreadsheet, and DuckDB's CSV sniffer rejected its quoting.</li>
+    <li>Map each ad to its region's currency. Every currency column is pre-filled with a default lowest bucket, so reading the first non-zero column gives the wrong currency (a bug I hit and fixed).</li>
+    <li>Parse impression buckets ("6000-7000", "0-1000") into minimum and maximum values. Aggregate to region × currency × format × start month (1,793 rows) for the browser.</li>
+    <li>In production this would be a scheduled job writing to a warehouse table, with the same checks running on each refresh.</li>
+  </ul></section>
+  <section class="schema"><h3>Schema</h3>
+    <svg viewBox="0 0 420 200" role="img" aria-label="Schema: fact_ad_month and fact_weekly_spend share dim_region and dim_date; dim_format joins fact_ad_month">
+      <g font-family="var(--mono)">
+      <rect x="130" y="60" width="160" height="96" rx="5" fill="#fff" stroke="var(--vid)" stroke-width="2"/><rect x="130" y="60" width="160" height="20" rx="5" fill="var(--vid)"/>
+      <text x="138" y="74" style="fill:#fff;font-weight:600">fact_ad_month</text>
+      <text x="138" y="94" class="dk">region, format, month</text><text x="138" y="108" class="dk">ads, spend_min, spend_max</text><text x="138" y="122" class="dk">impr_min, impr_max</text><text x="138" y="136" class="dk">age_t, gender_t, geo_t</text><text x="138" y="150" class="dk">days_live</text>
+      <rect x="10" y="10" width="100" height="44" rx="5" fill="#fff" stroke="var(--ink-2)"/><text x="18" y="27" class="dk" style="font-weight:600">dim_region</text><text x="18" y="43">code, name, currency</text>
+      <rect x="10" y="150" width="100" height="44" rx="5" fill="#fff" stroke="var(--ink-2)"/><text x="18" y="167" class="dk" style="font-weight:600">dim_date</text><text x="18" y="183">week, month, year</text>
+      <rect x="310" y="10" width="100" height="44" rx="5" fill="#fff" stroke="var(--ink-2)"/><text x="318" y="27" class="dk" style="font-weight:600">dim_format</text><text x="318" y="43">video, image, text</text>
+      <rect x="300" y="146" width="112" height="48" rx="5" fill="#fff" stroke="var(--img)" stroke-width="2"/><text x="308" y="163" class="dk" style="font-weight:600">fact_weekly_spend</text><text x="308" y="179">region, week, spend</text>
+      </g>
+      <g stroke="var(--ink-2)"><line x1="110" y1="40" x2="130" y2="75"/><line x1="110" y1="170" x2="130" y2="140"/><line x1="310" y1="40" x2="290" y2="75"/><line x1="110" y1="30" x2="300" y2="160" stroke-dasharray="3 3"/><line x1="110" y1="178" x2="300" y2="178" stroke-dasharray="3 3"/></g>
+    </svg>
+    <p class="cap">Two facts at different grains share the region and date dimensions. Weekly spend is exact; the ad-level fact carries ranges.</p></section>
+  <section><h3>Visual design choices</h3><ul>
+    <li>Ranges stay visible. Bucketed spend and impressions are shown as midpoint plus range (CPM whiskers, ranges on the tiles), never as false precision.</li>
+    <li>One currency per view. Currencies are never added together. Argentina's peso inflation alone would distort any fixed exchange rate across 2019–2026.</li>
+    <li>Exact data drives trends: the weekly line uses the exact spend file. Ranges drive mix and efficiency.</li>
+    <li>A fixed colour per format on every chart. Neutral styling and no advertiser names, because the data is political.</li>
+  </ul></section>
+</div>
+</div>
+
+<div class="first">
+<details class="more">
+  <summary>Data quality check: ad-level ranges vs exact weekly totals</summary>
+  <div><p>If both files are complete, each region's exact weekly total should fall between the summed lower and upper bounds of its ads' spend. The table shows where it doesn't. Likely causes: ads later removed from the creative file, ads served in several regions, and different reporting windows. On a client dashboard, each of these would be raised before launch.</p>
+  <div class="tw"><table class="t" id="dq"></table></div></div>
+</details>
+<details class="more">
+  <summary>Limits</summary>
+  <div><ul class="plain">
+    <li>Election ads only, which is a specific slice of the market and not representative of brand or performance advertising.</li>
+    <li>Estimated CPM comes from bucket midpoints, so it is a range estimate, not a billed CPM.</li>
+    <li>Region is the ad's serving region. Ads served in several regions (rare) are counted under the first region listed.</li>
+  </ul></div>
+</details>
+</div>
+
+<footer>
+  <p>Built from Google's public political ads transparency data. Not Jellyfish data, not client data, and not from Jai's employer.</p>
+  <p>Jai Wadhwa · <a href="mailto:jai.w8a@gmail.com">jai.w8a@gmail.com</a> · <a href="https://www.linkedin.com/in/jai-wadhwa-8a0b631ba">LinkedIn</a></p>
+</footer>
+</main>
+
+<script>
+const D=/*DATA*/null;
+const C=Object.fromEntries(D.cols.map((c,i)=>[c,i]));
+const FMT=['VIDEO','IMAGE','TEXT'], FCOL={VIDEO:'var(--vid)',IMAGE:'var(--img)',TEXT:'var(--txt)'}, FNAME={VIDEO:'Video',IMAGE:'Image',TEXT:'Text'};
+const SYM={USD:'$',INR:'₹',GBP:'£',AUD:'A$',BRL:'R$',MXN:'MX$',ILS:'₪',NZD:'NZ$',CLP:'CLP ',TWD:'NT$',ZAR:'R',ARS:'ARS '};
+const regs=Object.keys(D.rc).sort((a,b)=>D.rows.filter(r=>r[0]===b).reduce((s,r)=>s+r[C.ads],0)-D.rows.filter(r=>r[0]===a).reduce((s,r)=>s+r[C.ads],0));
+const years=[];for(let y=2018;y<=2026;y++)years.push(y);
+fReg.innerHTML=regs.map(r=>`<option value="${r}">${D.names[r]}</option>`).join('');
+fFrom.innerHTML=years.map(y=>`<option${y===2018?' selected':''}>${y}</option>`).join('');
+fTo.innerHTML=years.map(y=>`<option${y===2026?' selected':''}>${y}</option>`).join('');
+upd.textContent='Data updated '+D.updated+' PT'; updNote.textContent=D.updated;
+
+const money=(v,cur)=>{const s=SYM[cur]||cur+' ';const a=Math.abs(v);return s+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(1)+'M':a>=1e3?(a/1e3).toFixed(0)+'k':a.toFixed(a<10?2:0));};
+const big=v=>v>=1e9?(v/1e9).toFixed(1)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'k':String(Math.round(v));
+const pct=v=>isFinite(v)?(v*100).toFixed(0)+'%':'–';
+const F=()=>({r:fReg.value,y0:+fFrom.value,y1:+fTo.value,f:fFmt.value});
+const yr=f=>f.y0===f.y1?String(f.y0):f.y0+'–'+f.y1;
+const sel=(f,reg,ignoreFmt)=>D.rows.filter(r=>r[C.region]===(reg||f.r)&&+r[C.month].slice(0,4)>=f.y0&&+r[C.month].slice(0,4)<=f.y1&&(ignoreFmt||!f.f||r[C.ad_type]===f.f));
+function agg(rows){const a={ads:0,smin:0,smax:0,imin:0,imax:0,age:0,gen:0,geo:0};rows.forEach(r=>{a.ads+=r[C.ads];a.smin+=r[C.spend_min];a.smax+=r[C.spend_max];a.imin+=r[C.impr_min];a.imax+=r[C.impr_max];a.age+=r[C.age_t];a.gen+=r[C.gender_t];a.geo+=r[C.geo_t];});
+  a.smid=(a.smin+a.smax)/2;a.imid=(a.imin+a.imax)/2;a.cpm=a.imid?a.smid/a.imid*1000:NaN;a.cpmLo=a.imax?a.smin/a.imax*1000:NaN;a.cpmHi=a.imin?a.smax/a.imin*1000:NaN;return a;}
+
+function render(){
+  const f=F(); if(f.y1<f.y0){fTo.value=f.y0;f.y1=f.y0;}
+  const cur=D.rc[f.r], A=agg(sel(f)), all=agg(sel(f,null,true)), vid=agg(sel({...f,f:'VIDEO'}));
+  tiles.innerHTML=[
+    ['Spend (est.)',money(A.smid,cur),`range ${money(A.smin,cur)}–${money(A.smax,cur)}`],
+    ['Ads',A.ads.toLocaleString(),`${D.names[f.r]}, ${yr(f)}`],
+    ['Impressions (est.)',big(A.imid),`range ${big(A.imin)}–${big(A.imax)}`],
+    ['Est. CPM',money(A.cpm,cur),`range ${money(A.cpmLo,cur)}–${money(A.cpmHi,cur)}`],
+    ['Video share of spend',pct(all.smid?vid.smid/all.smid:NaN),'all formats, midpoints'],
+    ['Geo-targeted ads',pct(A.ads?A.geo/A.ads:NaN),`age ${pct(A.ads?A.age/A.ads:NaN)} · gender ${pct(A.ads?A.gen/A.ads:NaN)}`],
+  ].map(t=>`<div class="tile"><div class="k">${t[0]}</div><div class="v">${t[1]}</div><div class="s">${t[2]}</div></div>`).join('');
+  drawWeek(f,cur); drawCpm(f,cur); drawMonth(f); drawTgt(f); drawRegions(f);
+  // takeaway
+  const fm=FMT.map(x=>({x,a:agg(sel({...f,f:x}))})).filter(o=>o.a.ads>50);
+  const cheap=fm.slice().sort((p,q)=>p.a.cpm-q.a.cpm)[0], dear=fm.slice().sort((p,q)=>q.a.cpm-p.a.cpm)[0];
+  const wk=(D.weekly[f.r]||[]).filter(([d])=>+d.slice(0,4)>=f.y0&&+d.slice(0,4)<=f.y1); const pk=wk.reduce((m,x)=>x[1]>m[1]?x:m,['',0]);
+  takeaway.innerHTML=`<b>Takeaway (${D.names[f.r]}, ${yr(f)}):</b> about ${money(A.smid,cur)} across ${A.ads.toLocaleString()} ads, at an estimated ${money(A.cpm,cur)} CPM. `+
+    (cheap&&dear&&cheap!==dear?`${FNAME[cheap.x]} is the cheapest reach (${money(cheap.a.cpm,cur)} CPM) and ${FNAME[dear.x]} the most expensive (${money(dear.a.cpm,cur)}${dear.x==='TEXT'?', as expected for click-priced search ads':''}). `:'')+
+    (pk[1]?`Spend peaked in the week of ${pk[0]} at ${money(pk[1],cur)}, which is the kind of flighting pattern a planner would plan around.`:'');
+}
+function drawWeek(f,cur){
+  const W=560,H=230,pl=50,pr=10,pt=10,pb=26,iw=W-pl-pr,ih=H-pt-pb;
+  const wk=(D.weekly[f.r]||[]).filter(([d])=>+d.slice(0,4)>=f.y0&&+d.slice(0,4)<=f.y1);
+  if(!wk.length){cWeek.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">No weekly spend in this period</text>`;return;}
+  const t0=Date.parse(f.y0+'-01-01'),t1=Date.parse((f.y1+1)+'-01-01'),X=d=>pl+(Date.parse(d)-t0)/(t1-t0)*iw,mx=Math.max(...wk.map(x=>x[1]))*1.08,Y=v=>pt+ih*(1-v/mx);
+  let s='';[.5,1].forEach(k=>{s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(mx*k/1.08)}" y2="${Y(mx*k/1.08)}" stroke="var(--grid)"/><text x="${pl-5}" y="${Y(mx*k/1.08)+4}" text-anchor="end">${money(mx*k/1.08,cur)}</text>`;});
+  for(let y=f.y0;y<=f.y1;y++){const x=X(y+'-01-01');s+=`<line x1="${x}" x2="${x}" y1="${pt}" y2="${H-pb}" stroke="var(--grid)"/><text x="${x+(iw/(f.y1-f.y0+1))/2}" y="${H-8}" text-anchor="middle">${y}</text>`;}
+  const bw=Math.max(1,iw/((t1-t0)/(7*864e5))*0.8);
+  wk.forEach(([d,v])=>{s+=`<rect x="${X(d)}" y="${Y(v)}" width="${bw}" height="${Y(0)-Y(v)}" fill="var(--vid)"><title>${d}: ${money(v,cur)}</title></rect>`;});
+  cWeek.innerHTML=s;
+}
+function drawCpm(f,cur){
+  const W=420,H=230,pl=56,pr=14,pt=14,pb=28,iw=W-pl-pr,ih=H-pt-pb;
+  const fm=FMT.map(x=>({x,a:agg(sel({...f,f:x}))})).filter(o=>o.a.ads>0);
+  const mx=Math.max(...fm.map(o=>o.a.cpmHi).filter(isFinite),1)*1.08,Y=v=>pt+ih*(1-v/mx),bw=iw/3;
+  let s='';[.5,1].forEach(k=>{s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(mx*k/1.08)}" y2="${Y(mx*k/1.08)}" stroke="var(--grid)"/><text x="${pl-5}" y="${Y(mx*k/1.08)+4}" text-anchor="end">${money(mx*k/1.08,cur)}</text>`;});
+  fm.forEach((o,i)=>{const x=pl+i*bw+bw*.25,w=bw*.5,cx=x+w/2;
+    s+=`<rect x="${x}" y="${Y(o.a.cpm)}" width="${w}" height="${Y(0)-Y(o.a.cpm)}" fill="${FCOL[o.x]}" rx="2"><title>${FNAME[o.x]}: ${money(o.a.cpm,cur)} (${money(o.a.cpmLo,cur)}–${money(o.a.cpmHi,cur)})</title></rect>`;
+    s+=`<line x1="${cx}" x2="${cx}" y1="${Y(o.a.cpmHi)}" y2="${Y(o.a.cpmLo)}" stroke="var(--ink)" stroke-width="1.5"/><line x1="${cx-7}" x2="${cx+7}" y1="${Y(o.a.cpmHi)}" y2="${Y(o.a.cpmHi)}" stroke="var(--ink)"/><line x1="${cx-7}" x2="${cx+7}" y1="${Y(o.a.cpmLo)}" y2="${Y(o.a.cpmLo)}" stroke="var(--ink)"/>`;
+    s+=`<text x="${cx}" y="${Y(o.a.cpmHi)-5}" text-anchor="middle" class="dk">${money(o.a.cpm,cur)}</text><text x="${cx}" y="${H-10}" text-anchor="middle">${FNAME[o.x]}</text>`;});
+  cCpm.innerHTML=s;
+}
+function drawMonth(f){
+  const W=560,H=220,pl=44,pr=10,pt=10,pb=26,iw=W-pl-pr,ih=H-pt-pb;
+  const months=[];for(let y=f.y0;y<=f.y1;y++)for(let m=1;m<=12;m++)months.push(y+'-'+String(m).padStart(2,'0'));
+  const rows=sel(f,null,true), by={};rows.forEach(r=>{(by[r[C.month]]=by[r[C.month]]||{VIDEO:0,IMAGE:0,TEXT:0})[r[C.ad_type]]+=r[C.ads];});
+  const show=FMT.filter(x=>!f.f||x===f.f), tot=m=>show.reduce((a,x)=>a+((by[m]||{})[x]||0),0), mx=Math.max(...months.map(tot),1)*1.08, Y=v=>pt+ih*(1-v/mx), bw=iw/months.length;
+  let s='';[.5,1].forEach(k=>{s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(mx*k/1.08)}" y2="${Y(mx*k/1.08)}" stroke="var(--grid)"/><text x="${pl-5}" y="${Y(mx*k/1.08)+4}" text-anchor="end">${big(mx*k/1.08)}</text>`;});
+  months.forEach((m,i)=>{let acc=0;show.forEach(x=>{const v=(by[m]||{})[x]||0;if(!v)return;s+=`<rect x="${pl+i*bw}" y="${Y(acc+v)}" width="${Math.max(1,bw*.85)}" height="${Y(acc)-Y(acc+v)}" fill="${FCOL[x]}"><title>${m} ${FNAME[x]}: ${v.toLocaleString()} ads</title></rect>`;acc+=v;});
+    if(m.endsWith('-01'))s+=`<text x="${pl+i*bw+bw*6}" y="${H-8}" text-anchor="middle">${m.slice(0,4)}</text>`;});
+  cMonth.innerHTML=s;
+}
+function drawTgt(f){
+  const W=420,H=220,pl=60,pr=40,pt=6,pb=6,ih=H-pt-pb,iw=W-pl-pr,groups=[['age','Age'],['gen','Gender'],['geo','Geo']],gh=ih/3;
+  const fm=FMT.filter(x=>!f.f||x===f.f).map(x=>({x,a:agg(sel({...f,f:x}))})).filter(o=>o.a.ads>0);
+  let s='';groups.forEach(([k,l],gi)=>{const y0=pt+gi*gh;s+=`<text x="${pl-8}" y="${y0+gh/2+4}" text-anchor="end" class="dk">${l}</text>`;
+    const bh=(gh-14)/Math.max(fm.length,1);fm.forEach((o,j)=>{const v=o.a.ads?o.a[k]/o.a.ads:0,y=y0+5+j*bh;
+      s+=`<rect x="${pl}" y="${y}" width="${iw}" height="${bh-3}" fill="var(--soft)" rx="2"/><rect x="${pl}" y="${y}" width="${iw*v}" height="${bh-3}" fill="${FCOL[o.x]}" rx="2"><title>${FNAME[o.x]} ${l}: ${pct(v)}</title></rect><text x="${pl+iw+4}" y="${y+bh/2+2}">${pct(v)}</text>`;});});
+  cTgt.innerHTML=s;
+}
+function drawRegions(f){
+  const rows=regs.map(r=>({r,a:agg(sel(f,r)),v:agg(sel({...f,f:'VIDEO'},r)),all:agg(sel(f,r,true))})).filter(x=>x.a.ads>0);
+  const maxAds=Math.max(...rows.map(x=>x.a.ads),1);
+  cReg.innerHTML=`<thead><tr><th>Region</th><th>Ads</th><th></th><th>Impressions (est.)</th><th>Spend (est., local)</th><th>Est. CPM (local)</th><th>Video share of spend</th><th>Geo-targeted</th></tr></thead><tbody>`+
+    rows.map(x=>`<tr class="${x.r===f.r?'sel':''}" data-r="${x.r}"><td>${D.names[x.r]}</td><td>${x.a.ads.toLocaleString()}</td><td style="width:16%"><span class="mini" style="width:${x.a.ads/maxAds*100}%;background:var(--vid)"></span></td><td>${big(x.a.imid)}</td><td>${money(x.a.smid,D.rc[x.r])}</td><td>${money(x.a.cpm,D.rc[x.r])}</td><td>${pct(x.all.smid?x.v.smid/x.all.smid:NaN)}</td><td>${pct(x.a.geo/x.a.ads)}</td></tr>`).join('')+'</tbody>';
+  cReg.querySelectorAll('tr[data-r]').forEach(tr=>tr.onclick=()=>{fReg.value=tr.dataset.r;render();window.scrollTo({top:document.querySelector('.bar').offsetTop-10,behavior:'smooth'});});
+}
+function dq(){
+  dqT=regs.map(r=>{const a=agg(D.rows.filter(x=>x[C.region]===r));const w=(D.weekly[r]||[]).reduce((s,x)=>s+x[1],0);const ok=w>=a.smin&&w<=a.smax;return`<tr><td>${D.names[r]}</td><td>${money(a.smin,D.rc[r])}</td><td>${money(a.smax,D.rc[r])}</td><td>${money(w,D.rc[r])}</td><td class="${ok?'okc':'badc'}">${ok?'✓ inside range':(w>a.smax?'above range':'below range')}</td></tr>`;}).join('');
+  document.getElementById('dq').innerHTML=`<thead><tr><th>Region</th><th>Ad-level spend, low</th><th>Ad-level spend, high</th><th>Exact weekly total</th><th>Check</th></tr></thead><tbody>${dqT}</tbody>`;
+}
+let dqT='';
+['fReg','fFrom','fTo','fFmt'].forEach(id=>document.getElementById(id).onchange=render);
+dq(); render();
+</script>
+</body>
+</html>
